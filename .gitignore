@@ -1,0 +1,5 @@
+# Personal configuration file
+config.ps1
+
+# PowerShell Desktop shortcuts
+*.lnk
