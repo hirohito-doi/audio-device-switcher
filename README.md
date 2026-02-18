@@ -174,7 +174,3 @@ notepad config.ps1
 ## 参考
 
 - [AudioDeviceCmdlets](https://github.com/frgnca/AudioDeviceCmdlets) - PowerShellモジュール
-
-## 貢献
-
-Issue や Pull Request は歓迎します！
