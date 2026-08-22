@@ -3,7 +3,7 @@
 Write-Host "=== Create Desktop Shortcut ===" -ForegroundColor Cyan
 Write-Host ""
 
-$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$scriptDir = $PSScriptRoot
 $targetScript = Join-Path $scriptDir "switch-audio-device.ps1"
 $desktop = [Environment]::GetFolderPath("Desktop")
 $shortcutPath = Join-Path $desktop "Switch Audio.lnk"
@@ -27,6 +27,11 @@ Write-Host "[OK] Shortcut created!" -ForegroundColor Green
 Write-Host ""
 Write-Host "Location: $shortcutPath"
 Write-Host ""
-Write-Host "Note: Edit device names in switch-audio-device.ps1 before first use"
-Write-Host ""
+
+if (-not (Test-Path (Join-Path $scriptDir "config.ps1"))) {
+    Write-Host "Note: config.ps1 does not exist yet." -ForegroundColor Yellow
+    Write-Host "      Copy config.example.ps1 to config.ps1 and set your device names" -ForegroundColor Yellow
+    Write-Host "      before using the shortcut." -ForegroundColor Yellow
+    Write-Host ""
+}
 Read-Host "Press Enter"

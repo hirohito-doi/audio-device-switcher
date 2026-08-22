@@ -46,6 +46,14 @@ $DeviceA = "あなたのデバイスA名"  # 実際のデバイス名に変更
 $DeviceB = "あなたのデバイスB名"  # 実際のデバイス名に変更
 ```
 
+デバイス名は `-like` で照合されるため `*` ワイルドカードが使えます。
+
+**USBデバイスは特にワイルドカード推奨です。** USBを挿し直したりドライバを再インストールすると、Windowsが新しいオーディオエンドポイントを作成し、同名デバイスの重複を避けるため `4- ` のようなインスタンス番号が名前の先頭に付きます（例: `スピーカー (Razer BlackShark V2 Pro)` → `スピーカー (4- Razer BlackShark V2 Pro)`）。完全一致で書いていると、この時点で切り替えが失敗します。
+
+```powershell
+$DeviceB = "スピーカー (*Razer BlackShark V2 Pro)"  # 番号が変わっても追従する
+```
+
 ### 5. テスト実行
 
 `3_test-switch.bat` をダブルクリックして、実際に切り替わるか確認
@@ -70,6 +78,7 @@ $DeviceB = "あなたのデバイスB名"  # 実際のデバイス名に変更
 ## ファイル構成
 
 ### スクリプトファイル
+- `common.ps1` - 共有ライブラリ（設定読込・デバイス検索・切り替えロジック）
 - `switch-audio-device.ps1` - メインスクリプト（デバイス切り替え）
 - `test-switch.ps1` - テストスクリプト（デバッグ情報表示）
 - `list-audio-devices.ps1` - デバイス一覧表示
@@ -90,13 +99,16 @@ $DeviceB = "あなたのデバイスB名"  # 実際のデバイス名に変更
 
 ### ドキュメント
 - `README.md` - このファイル
+- `CLAUDE.md` - Claude Code 向けガイド
+- `docs/architecture.md` - 設計の詳細と、その設計に至った経緯
 
 ## トラブルシューティング
 
 ### デバイスが切り替わらない
 
-1. `list-audio-devices.ps1` を実行して、デバイス名が完全に一致しているか確認
-2. デバイス名は大文字・小文字、スペース、括弧なども完全に一致する必要があります
+1. `3_test-switch.bat` を実行すると、設定パターンが実際にどのデバイスに一致したかが表示されます。`(no match)` と出ていればパターンが古くなっています
+2. `2_list-audio-devices.bat` で現在のデバイス名を確認して `config.ps1` を修正
+3. 名前の先頭に `4- ` のような番号が付いていたら、USB再接続でエンドポイントが再作成されています。`スピーカー (*デバイス名)` のようにワイルドカードで書き直してください
 
 ### 「スクリプトの実行が無効になっています」エラー
 
@@ -109,8 +121,10 @@ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 または、ショートカットのリンク先を以下のように変更：
 
 ```
-powershell.exe -ExecutionPolicy Bypass -WindowStyle Hidden -File "E:\scripts\powershell\switch-audio-device.ps1"
+pwsh.exe -ExecutionPolicy Bypass -WindowStyle Hidden -File "E:\scripts\powershell\audio-device-switcher\switch-audio-device.ps1"
 ```
+
+> **注意:** `pwsh.exe`（PowerShell 7）を `powershell.exe`（Windows PowerShell 5.1）に置き換えないでください。`config.ps1` はBOMなしUTF-8で保存されており、5.1 はこれをANSIとして誤読します。日本語のデバイス名が文字化けし、エラーも出ないまま切り替えが機能しなくなります。
 
 ### AudioDeviceCmdlets が見つからない
 
@@ -128,11 +142,13 @@ $ShowErrorNotification = $false
 
 ### デバイス名を部分一致で検索
 
-デバイス名が長すぎる場合、部分一致で検索できます：
+`config.ps1` にそのままワイルドカードを書けます（複数一致した場合は最初の1件が使われます）：
 
 ```powershell
-$targetDevice = Get-AudioDevice -List | Where-Object { $_.Name -like "*Realtek*" } | Select-Object -First 1
+$DeviceA = "*Realtek*"
 ```
+
+なお `*Realtek*` は `Realtek Digital Output (Realtek(R) Audio)` にも一致してしまうため、`スピーカー (*Realtek(R) Audio)` のように前後を固定するほうが安全です。
 
 ## システム要件
 
